@@ -310,7 +310,7 @@ mark { background: var(--today); color: inherit; border-radius: 2px; padding: 0 
     </div>
     <div class="tools">
       <div class="search">
-        <input type="search" id="q" placeholder="일정·업무일지 검색" aria-label="일정과 업무일지 검색" autocomplete="off">
+        <input type="search" id="q" aria-label="일정과 업무일지 검색" autocomplete="off">
         <div class="results" id="results" hidden></div>
       </div>
       <button class="btn" id="listBtn" type="button">지난 업무일지</button>    </div>
@@ -351,7 +351,7 @@ mark { background: var(--today); color: inherit; border-radius: 2px; padding: 0 
           <span id="lvMonth"></span>
           <button class="btn icon" id="lvNext" type="button" aria-label="다음 달">›</button>
         </div>
-        <input type="search" id="lq" placeholder="일지 내용 검색" aria-label="지난 업무일지 검색" autocomplete="off">
+        <input type="search" id="lq" aria-label="지난 업무일지 검색" autocomplete="off">
       </div>
       <div class="lv-fields" id="lvFields" role="group" aria-label="볼 항목"></div>
     </div>
@@ -452,7 +452,7 @@ mark { background: var(--today); color: inherit; border-radius: 2px; padding: 0 
     <h3 id="suH">구글 시트 연결</h3>
     <div id="suConnect">
       <p>노트북에서 받은 <b>설정 코드</b>를 아래에 붙여 넣으세요. 한 번만 하면 이 기기의 기록이 구글 시트와 계속 맞춰집니다.</p>
-      <textarea id="suCode" placeholder="설정 코드 붙여넣기" aria-label="설정 코드"></textarea>
+      <textarea id="suCode" aria-label="설정 코드"></textarea>
       <p class="err" id="suErr" hidden></p>
       <div class="row">
         <button class="btn" type="button" id="suLater">나중에</button>
