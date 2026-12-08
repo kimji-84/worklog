@@ -398,24 +398,24 @@ mark { background: var(--today); color: inherit; border-radius: 2px; padding: 0 
           <label for="fProgAm">진행사항 <small>처리한 업무와 진척 상황</small></label>
           <div class="halfday">
             <span class="hd" id="lblAm">오전</span>
-            <textarea class="lined" id="fProgAm" aria-labelledby="lblAm" placeholder="예) 1·3교시 수업, 학업성적관리위원회 회의록 작성 (70%)"></textarea>
+            <textarea class="lined" id="fProgAm" aria-labelledby="lblAm"></textarea>
           </div>
           <div class="halfday">
             <span class="hd" id="lblPm">오후</span>
-            <textarea class="lined" id="fProgPm" aria-labelledby="lblPm" placeholder="예) 학부모 상담 2건, 회의록 마무리 후 결재 상신"></textarea>
+            <textarea class="lined" id="fProgPm" aria-labelledby="lblPm"></textarea>
           </div>
         </div>
         <div class="field f-order">
           <label for="fOrder">지시사항 <small>전달받은 지시, 지시한 사람, 기한</small></label>
-          <textarea class="lined" id="fOrder" placeholder="예) 교감: 2학기 평가계획 10/10까지 제출"></textarea>
+          <textarea class="lined" id="fOrder"></textarea>
         </div>
         <div class="field f-note">
           <label for="fNote">특이사항 <small>평소와 다른 일, 학생·민원·사고</small></label>
-          <textarea class="lined" id="fNote" placeholder="예) 2-4반 ○○ 결석, 보호자 통화 완료"></textarea>
+          <textarea class="lined" id="fNote"></textarea>
         </div>
         <div class="field f-etc">
           <label for="fEtc">기타사항 <small>메모, 내일 할 일</small></label>
-          <textarea class="lined" id="fEtc" placeholder="예) 내일 1교시 전 실험 준비물 확인"></textarea>
+          <textarea class="lined" id="fEtc"></textarea>
         </div>
         <p class="hint">입력하면 자동으로 저장됩니다.</p>
       </div>
@@ -426,7 +426,7 @@ mark { background: var(--today); color: inherit; border-radius: 2px; padding: 0 
 <div class="overlay" id="overlay" hidden>
   <form class="editor" id="editor" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="edH">
     <h3 id="edH">일정</h3>
-    <div class="erow"><span>제목</span><input type="text" id="eTitle" placeholder="예) 3교시 2-4반 수업"></div>
+    <div class="erow"><span>제목</span><input type="text" id="eTitle"></div>
     <div class="erow"><span>시간</span>
       <div class="etime">
         <span class="tp" id="eStart" data-label="시작"></span><span>~</span><span class="tp" id="eEnd" data-label="종료"></span>
