@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별빛 탐사대</title>
+<meta name="claude:search" content="별과 우주를 배우는 과학 학습 게임. 로켓을 타고 태양계 행성과 먼 우주의 별, 성운, 블랙홀, 은하를 찾아가 퀴즈를 풀고 별을 모으며, 북두칠성·카시오페아·오리온 별자리를 직접 이어 봅니다. 밤하늘 지도 위에 행성과 천체가 그려진 퀴즈 탐험 게임이자 우주 도감입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a little playful: a game for curious kids and families
+   IDEA a mission chart from a space academy: a night-sky map you fly a rocket across
+   PICTURE the live map itself: sun, planets on orbits, deep-sky objects, constellations to join
+   COLOUR deep space #0b1026 ground, pale starlight ink, coral #ff8a65 for action, starlight gold for earned stars
+   TYPE Jua for titles and names + Noto Sans KR for text
+   LAYOUT laptop: map left, mission panel right, dex band below; phone: title, map, panel, dex */
+:root{color-scheme:dark;--bg:#0b1026;--deep:#070b1c;--panel:#141b3c;--line:#2a3366;--ink:#eef0ff;--mute:#aab2dc;--act:#ff8a65;--gold:#ffe39a;--ok:#6fe3b0;--no:#ff6b81}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px;background:linear-gradient(var(--deep),var(--bg))}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 28px}
+h1{font-size:clamp(32px,5vw,48px)}
+.sub{margin:4px 0 0;color:var(--mute)}
+.prog{min-width:240px;flex:0 1 340px}
+.prog .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rank{font-family:Jua,sans-serif;font-size:22px}
+.cnt{color:var(--gold);white-space:nowrap;font-weight:700}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--act),var(--gold));border-radius:99px;transition:width .5s}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.tab{min-height:44px;padding:8px 18px;border-radius:99px;border:1px solid var(--line);background:transparent;font-weight:700}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.game{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.fig{position:relative;min-height:480px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 70% 20%,#18235a 0%,var(--deep) 70%);border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig .hint{position:absolute;left:14px;bottom:10px;margin:0;font-size:13px;color:var(--mute);pointer-events:none}
+svg text{font-family:"Noto Sans KR",sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+svg .nm{font-family:Jua,sans-serif;font-size:16px}
+svg .badge{fill:var(--gold);font-size:13px}
+.bd{cursor:pointer}
+.bd:hover .lab,.bd:focus .lab{fill:var(--act)}
+.bd:focus{outline:none}
+.bd:focus-visible .ring{stroke:var(--act);stroke-opacity:1}
+.tw{animation:tw 2.6s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.15}}
+.pulse{animation:pu 1.1s ease-in-out infinite}
+@keyframes pu{50%{stroke-opacity:.15}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.kind{color:var(--act);font-weight:700;font-size:14px}
+.panel h2{font-size:clamp(30px,3.4vw,40px)}
+.fact{margin:0;color:var(--mute)}
+.pips{display:flex;gap:6px}
+.pips span{flex:1;height:6px;border-radius:9px;background:var(--line)}
+.pips .t{background:var(--ok)}.pips .f{background:var(--no)}.pips .c{background:var(--ink)}
+.qn{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.q{font-size:22px;line-height:1.35}
+.choices{display:grid;gap:8px}
+.ch{text-align:left;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#1b2350;line-height:1.4}
+.ch:hover:not(:disabled){border-color:var(--act)}
+.ch:disabled{cursor:default}
+.ch.ok{background:color-mix(in srgb,var(--ok) 22%,#1b2350);border-color:var(--ok)}
+.ch.no{background:color-mix(in srgb,var(--no) 22%,#1b2350);border-color:var(--no)}
+.fb{border-radius:14px;padding:12px 14px;background:#0f1533;border-left:4px solid var(--ok)}
+.fb.bad{border-left-color:var(--no)}
+.fb p{margin:4px 0 0}
+.go{min-height:48px;border:0;border-radius:14px;background:var(--act);color:#1a0d07;font-weight:700;padding:10px 18px}
+.ghost{min-height:44px;border:1px solid var(--line);border-radius:14px;background:transparent;padding:8px 16px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.sum{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.sum li{padding:10px 12px;border-radius:12px;background:#0f1533;font-size:15px}
+.sum b{color:var(--ok)}.sum b.x{color:var(--no)}
+.picker{display:flex;flex-wrap:wrap;gap:8px}
+.picker button{min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:transparent}
+.picker button[aria-pressed=true]{border-color:var(--act);background:#25204a}
+.dex h2{font-size:32px}
+.dexgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
+.card:hover{border-color:var(--act)}
+.orb{width:38px;height:38px;border-radius:50%;grid-row:span 2}
+.card h3{font-size:19px;display:flex;justify-content:space-between;gap:8px}
+.card h3 small{color:var(--gold);font-family:"Noto Sans KR",sans-serif;font-size:14px;white-space:nowrap}
+.card p{margin:0;font-size:14px;color:var(--mute);line-height:1.5}
+.card.lock{opacity:.62}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-top:16px;margin-top:22px}
+@media(max-width:760px){.game{grid-template-columns:minmax(0,1fr)}.fig{min-height:540px}}
+@media(max-width:420px){.panel{padding:16px}.q{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.tw,.pulse{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>별빛 탐사대</h1>
+    <p class="sub">로켓을 타고 천체를 찾아가 문제를 풀고 별을 모아요.</p>
+   </div>
+   <div class="prog" aria-live="polite">
+    <div class="row"><span class="rank" id="rank">우주 훈련생</span><span class="cnt" id="cnt">★ 0 / 38</span></div>
+    <div class="bar"><i id="bar"></i></div>
+   </div>
+  </div>
+  <div class="tabs" role="tablist">
+   <button class="tab" role="tab" id="t-sol" data-mode="sol">태양계</button>
+   <button class="tab" role="tab" id="t-deep" data-mode="deep">먼 우주</button>
+   <button class="tab" role="tab" id="t-con" data-mode="con">별자리 잇기</button>
+  </div>
+ </div>
+</header>
+<main class="band" style="padding-top:8px">
+ <div class="wrap game">
+  <div class="fig"><svg id="map" role="img" aria-label="우주 지도"></svg><p class="hint" id="hint">천체를 눌러 로켓을 보내요</p></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+ </div>
+</main>
+<section class="band dex">
+ <div class="wrap">
+  <h2>탐사 도감</h2>
+  <div class="dexgrid" id="dex"></div>
+  <div class="foot"><span>정답은 처음 고른 답만 별로 쳐요. 진행 상황은 이 브라우저에 저장돼요.</span><span id="rs"><button class="ghost" data-act="reset">처음부터 다시</button></span></div>
+ </div>
+</section>
+<script>
+{
+const SOL=[
+{id:'sun',name:'태양',kind:'항성 · 태양계의 중심',c1:'#fff3b0',c2:'#ff8a1a',fact:'태양계 질량의 약 99.8%를 차지하는 별이에요. 지구에서 가장 가까운 별이죠.',qs:[
+{q:'태양이 스스로 빛과 열을 내는 방법은?',c:['수소가 헬륨으로 바뀌는 핵융합','석탄 같은 연료가 타는 연소','다른 별의 빛을 반사해서','지구의 빛을 되돌려 보내서'],e:'태양 중심은 약 1,500만 °C예요. 이곳에서 수소 원자핵이 합쳐져 헬륨이 되며 엄청난 에너지가 나와요.'},
+{q:'태양 빛이 지구까지 오는 데 걸리는 시간은 약 얼마일까요?',c:['8분 20초','1초','하루','1년'],e:'약 1억 5천만 km를 빛(초속 약 30만 km)이 오면 약 500초가 걸려요. 지금 보는 태양은 약 8분 전의 모습이에요.'}]},
+{id:'mercury',name:'수성',kind:'행성 · 첫 번째',s:.38,c1:'#d9d2c7',c2:'#6f665d',fact:'태양에 가장 가깝고 가장 작은 행성이에요. 태양을 한 바퀴 도는 데 88일이 걸려요.',qs:[
+{q:'수성의 낮과 밤 온도 차이가 아주 큰 까닭은?',c:['대기가 거의 없어 열을 붙잡지 못해서','바다가 얼었다 녹았다 해서','태양에서 가장 멀어서','두꺼운 구름이 있어서'],e:'대기가 거의 없어서 낮에는 약 430 °C, 밤에는 약 -180 °C까지 내려가요.'},
+{q:'태양계 행성 가운데 크기가 가장 작은 것은?',c:['수성','화성','금성','지구'],e:'수성의 지름은 약 4,880 km로 지구의 0.38배예요. 목성의 위성 가니메데보다도 작아요.'}]},
+{id:'venus',name:'금성',kind:'행성 · 두 번째',s:.6,c1:'#fbe3a6',c2:'#b9874a',fact:'지구와 크기가 비슷하지만 두꺼운 이산화탄소 대기에 덮인 뜨거운 행성이에요.',qs:[
+{q:'태양계에서 표면 온도가 가장 높은 행성은?',c:['금성','수성','화성','목성'],e:'수성이 태양에 더 가깝지만, 금성은 두꺼운 이산화탄소 대기의 온실 효과로 표면이 약 465 °C예요.'},
+{q:'새벽이나 저녁 하늘에 아주 밝게 보여 ‘샛별’이라 불리는 행성은?',c:['금성','토성','해왕성','천왕성'],e:'금성은 구름이 햇빛을 잘 반사하고 지구와 가까워서 달 다음으로 밝게 보이는 밤하늘 천체예요.'}]},
+{id:'earth',name:'지구',kind:'행성 · 세 번째',s:.64,c1:'#8fd3ff',c2:'#1f5fbf',fact:'표면에 액체 상태의 물이 있고, 생명체가 사는 것으로 알려진 유일한 행성이에요.',qs:[
+{q:'낮과 밤이 생기는 까닭은?',c:['지구가 자전하기 때문','지구가 공전하기 때문','달이 지구를 돌기 때문','태양이 지구를 돌기 때문'],e:'지구는 하루에 한 바퀴 서쪽에서 동쪽으로 자전해요. 태양을 향한 쪽은 낮, 반대쪽은 밤이 돼요.'},
+{q:'계절이 바뀌는 가장 큰 까닭은?',c:['자전축이 기울어진 채 공전하기 때문','여름에 태양과 훨씬 가까워지기 때문','태양의 밝기가 계절마다 바뀌기 때문','달의 모양이 바뀌기 때문'],e:'자전축이 약 23.5° 기울어 있어서 공전하는 동안 태양의 남중 고도와 낮의 길이가 달라져요.'}]},
+{id:'moon',name:'달',kind:'위성 · 지구의 동반자',s:.3,c1:'#f2f2f2',c2:'#8a8a94',fact:'지구의 하나뿐인 자연 위성이에요. 스스로 빛을 내지 않고 햇빛을 반사해요.',qs:[
+{q:'달의 모양이 날마다 바뀌어 보이는 까닭은?',c:['달이 지구를 돌며 햇빛 받는 면이 보이는 양이 달라져서','지구의 그림자가 달을 가려서','달이 스스로 빛을 냈다 껐다 해서','구름이 달을 가려서'],e:'초승달 → 상현달 → 보름달 → 하현달 → 그믐달이 약 29.5일마다 되풀이돼요. 지구 그림자가 달을 가리는 것은 월식이에요.'},
+{q:'지구에서는 늘 달의 같은 면만 보이는 까닭은?',c:['달의 자전 주기와 공전 주기가 같아서','달이 자전하지 않아서','달의 뒷면은 늘 밤이어서','지구가 달을 가려서'],e:'달은 약 27.3일에 한 번 자전하고, 같은 시간에 지구를 한 바퀴 돌아요. 그래서 늘 같은 면이 지구를 향해요.'}]},
+{id:'mars',name:'화성',kind:'행성 · 네 번째',s:.48,c1:'#ffab7a',c2:'#a8341c',fact:'붉은 행성이에요. 작은 위성 포보스와 데이모스가 있어요.',qs:[
+{q:'화성이 붉게 보이는 까닭은?',c:['흙에 산화철(녹)이 많아서','표면이 용암으로 덮여 있어서','태양보다 뜨거워서','붉은 바다가 있어서'],e:'화성의 흙과 먼지에는 철이 녹슨 산화철이 많아서 붉은빛을 띠어요.'},
+{q:'태양계에서 가장 큰 화산 ‘올림푸스 산’이 있는 곳은?',c:['화성','지구','금성','달'],e:'올림푸스 산은 높이가 약 22 km로 에베레스트산(약 8.8 km)의 두 배가 넘어요.'}]},
+{id:'jupiter',name:'목성',kind:'행성 · 다섯 번째',s:1.35,c1:'#f6dcb4',c2:'#a86f43',fact:'태양계에서 가장 큰 행성이에요. 주로 수소와 헬륨으로 된 거대 가스 행성이죠.',qs:[
+{q:'목성의 ‘대적점’은 무엇일까요?',c:['수백 년 넘게 이어지는 거대한 폭풍','거대한 화산','얼음으로 된 바다','운석이 떨어진 구덩이'],e:'대적점은 지구가 들어갈 만큼 큰 소용돌이 폭풍이에요. 1800년대부터 꾸준히 관측되고 있어요.'},
+{q:'목성 안에 지구가 대략 몇 개 들어갈 수 있을까요?',c:['약 1,300개','약 10개','약 100개','약 100만 개'],e:'목성의 지름은 지구의 약 11배라서 부피는 약 1,300배예요. 태양에는 지구가 약 130만 개 들어가요.'}]},
+{id:'saturn',name:'토성',kind:'행성 · 여섯 번째',s:1.15,c1:'#fff0c2',c2:'#b8945a',fact:'커다란 고리를 가진 가스 행성이에요. 가장 큰 위성은 타이탄이에요.',qs:[
+{q:'토성의 고리는 무엇으로 이루어져 있을까요?',c:['수많은 얼음과 암석 조각','단단한 금속 판 하나','빛나는 가스','모래로 된 하나의 벽'],e:'작은 알갱이부터 집채만 한 덩어리까지 수많은 얼음·암석 조각이 토성 둘레를 돌고 있어요.'},
+{q:'토성에 대한 설명으로 옳은 것은?',c:['평균 밀도가 물보다 작다','표면에 단단한 땅이 있다','태양계에서 가장 큰 행성이다','고리가 있는 유일한 행성이다'],e:'토성의 평균 밀도는 약 0.69 g/cm³로 물보다 작아요. 목성·천왕성·해왕성에도 희미한 고리가 있어요.'}]},
+{id:'uranus',name:'천왕성',kind:'행성 · 일곱 번째',s:.85,c1:'#c9fbf7',c2:'#3fa7b3',fact:'청록색 얼음 거인이에요. 자전축이 거의 옆으로 누워 있어요.',qs:[
+{q:'천왕성의 특이한 점은?',c:['자전축이 약 98° 기울어 옆으로 누운 채 돈다','고리가 전혀 없다','태양계에서 가장 뜨겁다','위성이 하나도 없다'],e:'아주 오래전 큰 천체와 부딪혀 기울었다는 설명이 있어요. 그래서 극지방은 약 42년 낮, 42년 밤이 이어져요.'},
+{q:'천왕성이 청록색으로 보이는 까닭은?',c:['대기의 메탄이 붉은빛을 흡수해서','바다가 있어서','표면이 풀로 덮여 있어서','얼음이 파란빛을 내서'],e:'메탄은 붉은빛을 흡수하고 푸른빛을 되돌려 보내요. 해왕성이 파랗게 보이는 것도 같은 까닭이에요.'}]},
+{id:'neptune',name:'해왕성',kind:'행성 · 여덟 번째',s:.82,c1:'#8fb4ff',c2:'#2340a8',fact:'태양에서 가장 먼 행성이에요. 태양을 한 바퀴 도는 데 약 165년이 걸려요.',qs:[
+{q:'해왕성은 어떻게 처음 발견되었을까요?',c:['천왕성의 움직임을 계산해 위치를 예측했다','맨눈으로 처음 발견했다','우주 탐사선이 처음 촬영했다','운석에 적힌 기록으로 알았다'],e:'천왕성의 움직임이 예측과 달라서 과학자들이 다른 행성의 위치를 계산했고, 1846년 그 근처에서 해왕성을 찾았어요.'},
+{q:'해왕성에 대해 옳은 것은?',c:['태양계 행성 중 가장 빠른 바람이 분다','표면 온도가 100 °C가 넘는다','지구보다 작다','고리와 위성이 없다'],e:'해왕성의 바람은 초속 약 600 m로 태양계 행성 가운데 가장 빨라요.'}]}];
+const DEEP=[
+{id:'polaris',name:'북극성',kind:'별 · 작은곰자리',t:'star',x:.18,y:.2,col:'#cfe2ff',sz:1,c1:'#ffffff',c2:'#8fb4ff',fact:'작은곰자리 꼬리 끝의 별이에요. 지구에서 약 430광년 떨어져 있어요.',qs:[
+{q:'북극성이 밤새 거의 움직이지 않아 보이는 까닭은?',c:['지구 자전축을 북쪽으로 늘인 방향 가까이에 있어서','가장 가까운 별이라서','지구와 같은 속도로 움직여서','하늘에 고정된 행성이라서'],e:'다른 별들은 지구가 자전하기 때문에 북극성을 중심으로 한 시간에 약 15°씩 도는 것처럼 보여요.'},
+{q:'북극성을 보면 알 수 있는 것은?',c:['북쪽 방향','지금 계절','내일 날씨','달의 모양'],e:'북극성이 있는 쪽이 북쪽이에요. 북극성의 높이(고도)는 관측하는 곳의 위도와 거의 같아요.'}]},
+{id:'sirius',name:'시리우스',kind:'별 · 큰개자리',t:'star',x:.14,y:.7,col:'#bfe0ff',sz:1.25,c1:'#ffffff',c2:'#6fb6ff',fact:'약 8.6광년 떨어진, 태양에서 가까운 별 가운데 하나예요.',qs:[
+{q:'밤하늘에서 가장 밝게 보이는 별(항성)은?',c:['시리우스','북극성','베텔게우스','알데바란'],e:'시리우스는 원래 밝은 데다 가까워서 가장 밝게 보여요. 북극성은 밝기 순위로 50번째 안팎이에요.'},
+{q:'‘광년’은 무엇을 나타내는 단위일까요?',c:['빛이 1년 동안 가는 거리','빛이 1년 동안 내는 밝기','별이 태어난 뒤 지난 시간','지구가 1년 동안 가는 거리'],e:'1광년은 약 9조 4,600억 km예요. 이름에 ‘년’이 있지만 시간이 아니라 거리의 단위예요.'}]},
+{id:'betelgeuse',name:'베텔게우스',kind:'별 · 오리온자리의 붉은 초거성',t:'star',x:.42,y:.36,col:'#ff8a5c',sz:1.6,c1:'#ffd2a8',c2:'#e0452a',fact:'오리온자리 어깨에 있는 붉은 초거성이에요. 지름이 태양의 수백 배예요.',qs:[
+{q:'붉은 별(베텔게우스)과 푸른 별(리겔) 중 표면 온도가 더 높은 것은?',c:['푸른 별','붉은 별','둘 다 같다','색과 온도는 관계없다'],e:'별의 색은 표면 온도를 알려 줘요. 푸른 별(1만 °C 이상) → 흰 별 → 노란 별(태양 약 5,500 °C) → 붉은 별(약 3,000 °C) 순으로 뜨거워요.'},
+{q:'베텔게우스처럼 아주 무거운 별이 일생의 마지막에 맞게 될 일은?',c:['초신성으로 폭발한다','백색 왜성이 되어 조용히 식는다','행성으로 바뀐다','혜성이 된다'],e:'태양보다 훨씬 무거운 별은 초신성으로 폭발하고 중성자별이나 블랙홀을 남겨요. 태양 같은 별은 백색 왜성이 돼요.'}]},
+{id:'nebula',name:'오리온 성운',kind:'성운 · 별이 태어나는 곳',t:'neb',x:.6,y:.74,c1:'#ffb3d9',c2:'#6fd0ff',fact:'약 1,300광년 떨어진 가스와 먼지 구름이에요. 맨눈으로도 희미하게 보여요.',qs:[
+{q:'성운에서 일어나는 일로 알맞은 것은?',c:['가스와 먼지가 모여 새로운 별이 태어난다','행성이 태양을 돈다','블랙홀이 빛을 낸다','별이 모두 사라진다'],e:'가스와 먼지가 중력으로 뭉치고 중심이 뜨거워지면 핵융합이 시작되어 별이 돼요.'},
+{q:'별을 이루는 주된 재료는?',c:['수소','철','물','산소'],e:'우주에서 가장 흔한 원소인 수소가 별의 주재료예요. 별은 수소를 헬륨으로 바꾸며 빛나요.'}]},
+{id:'blackhole',name:'블랙홀',kind:'블랙홀 · 궁수자리 A*',t:'bh',x:.8,y:.3,c1:'#ffcf8a',c2:'#000000',fact:'중력이 너무 강해서 빛조차 빠져나오지 못하는 천체예요.',qs:[
+{q:'블랙홀이 검게 보이는 까닭은?',c:['빛도 빠져나올 수 없을 만큼 중력이 강해서','검은 돌로 이루어져 있어서','너무 멀어서','빛을 모두 반사해서'],e:'블랙홀 자체는 보이지 않지만, 둘레에서 빛나는 뜨거운 가스와 그 가운데 생긴 ‘그림자’는 망원경으로 찍을 수 있어요.'},
+{q:'우리은하 중심에 있는 거대한 블랙홀의 이름은?',c:['궁수자리 A*','안드로메다','시리우스 B','오리온 A'],e:'궁수자리 A*(에이 스타)는 태양 질량의 약 400만 배예요. 2022년 사건 지평선 망원경이 그 모습을 처음 공개했어요.'}]},
+{id:'andromeda',name:'안드로메다은하',kind:'은하 · 우리은하의 이웃',t:'gal',x:.87,y:.72,c1:'#eef2ff',c2:'#8a9be0',fact:'약 250만 광년 떨어진 커다란 나선 은하예요. 어두운 곳에서는 맨눈으로도 보여요.',qs:[
+{q:'밤하늘의 ‘은하수’는 무엇일까요?',c:['우리은하를 안쪽에서 바라본 모습','지구 대기의 구름','안드로메다은하','달빛이 퍼진 것'],e:'태양계는 원반 모양인 우리은하 안에 있어요. 원반 방향을 보면 수많은 별이 띠처럼 겹쳐 보여요.'},
+{q:'오늘 밤 안드로메다은하를 본다면, 그 빛은 언제 출발했을까요?',c:['약 250만 년 전','약 8분 전','약 250년 전','방금'],e:'250만 광년 떨어져 있으니 빛이 오는 데 250만 년이 걸려요. 먼 우주를 보는 것은 과거를 보는 거예요.'}]}];
+const CON=[
+{id:'dipper',name:'북두칠성',season:'일 년 내내 · 봄에 높이 떠요',c1:'#ffffff',c2:'#7fa8ff',
+ st:[['알카이드',8,50,2],['미자르',22,44,2],['알리오스',35,46,2.4],['메그레즈',48,50,1],['페크다',50,68,1.8],['메라크',70,70,2],['두베',70,48,2.4]],seq:[0,1,2,3,4,5,6,3],
+ info:'큰곰자리의 꼬리와 엉덩이 부분이에요. 국자 끝 두 별(메라크 → 두베)을 이은 거리의 약 5배를 가면 북극성이 나와요.'},
+{id:'cas',name:'카시오페아',season:'가을 · 일 년 내내 북쪽 하늘',c1:'#ffffff',c2:'#ff9ec7',
+ st:[['카프',86,30,2],['쉐다르',70,58,2.4],['나비',52,42,2.2],['루크바',34,60,1.8],['세긴',14,40,1.6]],seq:[0,1,2,3,4],
+ info:'W(또는 M) 모양이에요. 북극성을 사이에 두고 북두칠성 반대편에 있어서, 북두칠성이 낮게 뜨는 가을에 북극성 찾기에 써요.'},
+{id:'orion',name:'오리온',season:'겨울 · 남쪽 하늘',c1:'#ffffff',c2:'#ff8a5c',
+ st:[['베텔게우스',26,14,3],['벨라트릭스',68,20,2],['알니탁',40,50,2,'l'],['알닐람',50,47,2,'u'],['민타카',60,44,2,'r'],['사이프',32,86,2],['리겔',74,82,3]],seq:[2,0,1,4,3,2,5,6,4],
+ info:'겨울철 대표 별자리예요. 붉은 베텔게우스와 푸른 리겔, 가운데 나란히 선 세 별 ‘오리온의 띠’가 특징이에요.'}];
+SOL.forEach(b=>b.map='sol');DEEP.forEach(b=>b.map='deep');
+const ALL=[...SOL,...DEEP],BY={};ALL.forEach(b=>BY[b.id]=b);
+const TOTAL=ALL.length*2+CON.length*2;
+const RANKS=[[0,'우주 훈련생'],[10,'탐사 대원'],[20,'우주 비행사'],[30,'탐사선 선장'],[TOTAL,'우주 박사']];
+const KEY='star-explorer-v1';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const map=$('#map'),panel=$('#panel');
+let st,P={},rk=null,anim=null,ord={},picked=null,cs={id:'dipper',step:0,hint:false,bad:-1},confirmReset=false;
+
+const res=id=>st.res[id]||(st.res[id]=[null,null]);
+const stars=()=>Object.values(st.res).flat().filter(v=>v===true).length+Object.values(st.con).filter(Boolean).length*2;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const firstOpen=id=>{const r=res(id);const i=r.indexOf(null);return i<0?2:i};
+const shuffle=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function rnd(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647}
+
+function head(){
+ const n=stars();$('#cnt').textContent=`★ ${n} / ${TOTAL}`;$('#bar').style.width=(n/TOTAL*100)+'%';
+ $('#rank').textContent=RANKS.filter(r=>n>=r[0]).pop()[1];
+ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.mode===st.mode));
+ $('#hint').textContent=st.mode==='con'?'반짝이는 별부터 순서대로 눌러요':'천체를 눌러 로켓을 보내요';
+}
+const grad=(id,a,b)=>`<radialGradient id="g-${id}" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+const glow=(id,c)=>`<radialGradient id="w-${id}"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset=".35" stop-color="${c}" stop-opacity=".3"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+function sky(W,H){const r=rnd(7);let o='';const n=Math.round(W*H/1700);for(let i=0;i<n;i++){const x=r()*W,y=r()*H,s=r()**3*1.5+.4,a=(.3+r()*.7).toFixed(2);o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.toFixed(2)}" fill="#fff" opacity="${a}"${!reduce&&i%9===0?` class="tw" style="animation-delay:${(r()*3).toFixed(1)}s"`:''}/>`}return o}
+const badge=(id,x,y)=>{const n=res(id).filter(v=>v===true).length;return n?`<text class="badge" x="${x}" y="${y}" text-anchor="middle">${'★'.repeat(n)}</text>`:''};
+const ring=(id,x,y,r)=>`<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${st.sel===id?'#ff8a65':'#fff'}" stroke-opacity="${st.sel===id?1:0}" stroke-width="2" stroke-dasharray="5 5"/>`;
+const open=(b)=>`<g class="bd" data-id="${b.id}" role="button" tabindex="0" aria-label="${b.name}로 이동">`;
+
+function planet(b,x,y,r,lx,ly,anc){
+ let o=open(b)+`<circle cx="${x}" cy="${y}" r="${Math.max(r+10,20)}" fill="transparent"/>`;
+ const rot=`transform="translate(${x} ${y}) rotate(-18)"`;
+ if(b.id==='saturn')o+=`<g ${rot}><ellipse rx="${r*2.1}" ry="${r*.55}" fill="none" stroke="#e8d3a0" stroke-opacity=".75" stroke-width="${r*.3}"/></g>`;
+ o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#g-${b.id})"/>`;
+ if(b.id==='jupiter'){o+=`<clipPath id="cp-j"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><g clip-path="url(#cp-j)" opacity=".45">`+[-.55,-.2,.15,.45].map((k,i)=>`<rect x="${x-r}" y="${y+k*r}" width="${2*r}" height="${r*(i%2?.12:.18)}" fill="#7a4a2a"/>`).join('')+`</g><ellipse cx="${x+r*.3}" cy="${y+r*.32}" rx="${r*.24}" ry="${r*.13}" fill="#c8502e"/>`}
+ if(b.id==='earth')o+=`<clipPath id="cp-e"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><g clip-path="url(#cp-e)" fill="#4fb36b" opacity=".9"><ellipse cx="${x-r*.35}" cy="${y-r*.2}" rx="${r*.38}" ry="${r*.5}"/><ellipse cx="${x+r*.45}" cy="${y+r*.35}" rx="${r*.3}" ry="${r*.25}"/></g><ellipse cx="${x+r*.1}" cy="${y-r*.7}" rx="${r*.5}" ry="${r*.12}" fill="#fff" opacity=".8"/>`;
+ if(b.id==='saturn')o+=`<g ${rot}><path d="M${-r*2.1} 0A${r*2.1} ${r*.55} 0 0 0 ${r*2.1} 0" fill="none" stroke="#e8d3a0" stroke-width="${r*.3}"/></g>`;
+ o+=ring(b.id,x,y,r+(b.id==='saturn'?r*1.3:7))+`<text class="nm lab" x="${lx}" y="${ly}" text-anchor="${anc}">${b.name}</text>`+badge(b.id,x+r*.9,y-r-7)+'</g>';
+ return o;
+}
+function drawSol(W,H){
+ const hz=W>=560,L=hz?W:H,C=hz?H:W,pt=(a,c)=>hz?[a,c]:[c,a];
+ const sunR=.62*C,s0=.11*L-sunR,cc=C/2,u=Math.min(C/16,L/34);
+ const f=[.05,.135,.235,.35,.5,.66,.805,.935],off=[.17,-.16,.2,-.2,.12,-.2,.2,-.14];
+ const ps=SOL.filter(b=>b.s&&b.id!=='moon');
+ let o=`<defs>${ALL.filter(b=>b.map==='sol').map(b=>grad(b.id,b.c1,b.c2)).join('')}${glow('sun','#ffb347')}</defs>`;
+ const [sx,sy]=pt(s0,cc);
+ o+=ps.map((b,i)=>{const a=.11*L+f[i]*.85*L;return`<circle cx="${sx}" cy="${sy}" r="${(a-s0).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".13"/>`}).join('');
+ o+=`<circle cx="${sx}" cy="${sy}" r="${sunR*1.25}" fill="url(#w-sun)"/>`;
+ const sun=BY.sun,[lx,ly]=pt(.045*L,cc);
+ o+=`<g class="bd" data-id="sun" role="button" tabindex="0" aria-label="태양으로 이동"><circle cx="${sx}" cy="${sy}" r="${sunR}" fill="url(#g-sun)"/>${ring('sun',lx,ly,26)}<text class="nm lab" x="${lx}" y="${ly+6}" text-anchor="middle" style="fill:#3a1600;stroke:none">태양</text>${badge('sun',lx,ly-16)}</g>`;
+ P.sun={x:lx,y:ly,r:24};
+ ps.forEach((b,i)=>{
+  const a=.11*L+f[i]*.85*L,R=a-s0,dc=off[i]*C,th=Math.asin(dc/R),[x,y]=pt(s0+R*Math.cos(th),cc+dc),r=Math.max(4,b.s*u);
+  let lx,ly,anc;const lr=b.id==='saturn'?r*2.1:r;
+  if(hz){lx=x;ly=y+r+(b.id==='saturn'?14:20);anc='middle'}else{const sd=dc>0?1:-1;lx=x+sd*(lr+10);ly=y+5;anc=sd>0?'start':'end'}
+  o+=planet(b,+x.toFixed(1),+y.toFixed(1),+r.toFixed(1),lx,ly,anc);P[b.id]={x,y,r};
+  if(b.id==='earth'){const m=BY.moon,mr=Math.max(4,m.s*u),sd=hz?1:(dc>0?-1:1),mx=x+sd*r*2.1,my=y-r*1.7;
+   o+=planet(m,+mx.toFixed(1),+my.toFixed(1),+mr.toFixed(1),mx+sd*(mr+6),my-mr-4,sd>0?'start':'end');P.moon={x:mx,y:my,r:mr}}
+ });
+ return o;
+}
+function drawDeep(W,H){
+ const u=Math.min(W,H)/13,sw=W<560;let o='<defs>'+DEEP.map(b=>glow(b.id,b.col||b.c1)).join('')+`<linearGradient id="mw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb0ff" stop-opacity="0"/><stop offset=".5" stop-color="#b9c4ff" stop-opacity=".14"/><stop offset="1" stop-color="#9fb0ff" stop-opacity="0"/></linearGradient></defs>`;
+ o+=`<rect x="${-W}" y="${H*.35}" width="${W*3}" height="${H*.3}" fill="url(#mw)" transform="rotate(${sw?60:-24} ${W/2} ${H/2})"/>`;
+ DEEP.forEach(b=>{
+  const x=+((sw?b.y:b.x)*W).toFixed(1),y=+((sw?b.x:b.y)*H*.92+H*.02).toFixed(1);let g='';
+  if(b.t==='star'){const R=u*b.sz;g=`<circle cx="${x}" cy="${y}" r="${R*1.4}" fill="url(#w-${b.id})"/><path d="M${x-R*1.5} ${y}H${x+R*1.5}M${x} ${y-R*1.5}V${y+R*1.5}" stroke="${b.col}" stroke-opacity=".55" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="${R*.28}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${R*.18}" fill="${b.col}" opacity=".5"/>`}
+  if(b.t==='neb'){const r=rnd(11),cols=['#ff7eb6','#6fd0ff','#b28dff','#ff9e7a','#7fffd4','#ff7eb6'];g=cols.map((c,i)=>`<ellipse cx="${x+(r()-.5)*u*1.6}" cy="${y+(r()-.5)*u}" rx="${u*(.6+r()*.7)}" ry="${u*(.4+r()*.5)}" fill="${c}" opacity=".26" transform="rotate(${(r()*80-40).toFixed(0)} ${x} ${y})"/>`).join('')+[0,1,2,3].map(()=>`<circle cx="${x+(r()-.5)*u*1.4}" cy="${y+(r()-.5)*u*.8}" r="1.8" fill="#fff"/>`).join('')}
+  if(b.t==='bh'){const rx=u*1.6,ry=u*.42,t=`transform="translate(${x} ${y}) rotate(-12)"`;g=`<circle cx="${x}" cy="${y}" r="${u*1.5}" fill="url(#w-${b.id})" opacity=".5"/><g ${t}><ellipse rx="${rx}" ry="${ry}" fill="none" stroke="#ffb36b" stroke-width="${u*.22}" opacity=".9"/></g><circle cx="${x}" cy="${y}" r="${u*.55}" fill="#000" stroke="#ffd9a0" stroke-width="2"/><g ${t}><path d="M${-rx} 0A${rx} ${ry} 0 0 0 ${rx} 0" fill="none" stroke="#ffcf8a" stroke-width="${u*.22}"/></g>`}
+  if(b.t==='gal'){g=`<g transform="translate(${x} ${y}) rotate(-32)"><ellipse rx="${u*1.9}" ry="${u*.62}" fill="url(#w-${b.id})"/><ellipse rx="${u*1.2}" ry="${u*.36}" fill="none" stroke="#dfe6ff" stroke-opacity=".35" stroke-width="3"/><ellipse rx="${u*.6}" ry="${u*.2}" fill="#eef2ff" opacity=".55"/><circle r="${u*.16}" fill="#fff"/></g>`}
+  const r=u*1.05;
+  o+=open(b)+`<circle cx="${x}" cy="${y}" r="${u*1.4}" fill="transparent"/>`+g+ring(b.id,x,y,r+6)+`<text class="nm lab" x="${x}" y="${y+r+24}" text-anchor="middle">${b.name}</text>`+badge(b.id,x+r,y-r)+'</g>';
+  P[b.id]={x,y,r};
+ });
+ return o;
+}
+function drawCon(W,H){
+ const c=CON.find(k=>k.id===cs.id),side=Math.min(W-60,H-70),ox=(W-side)/2,oy=(H-side)/2-6,p=(a,b)=>[ox+a/100*side,oy+b/100*side];
+ let o=`<defs>${glow('cs',c.c2)}</defs>`;const done=cs.step>=c.seq.length;
+ for(let k=1;k<cs.step;k++){const[a,b]=[p(...c.st[c.seq[k-1]].slice(1,3)),p(...c.st[c.seq[k]].slice(1,3))];o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c.c2}" stroke-width="3" stroke-linecap="round" opacity=".9"/>`}
+ if(done&&c.id==='dipper'){const[a,b,q]=[p(70,70),p(70,48),p(70,6)];o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${q[0]}" y2="${q[1]+8}" stroke="#ffe39a" stroke-width="2" stroke-dasharray="4 6"/><circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#fff"/><text x="${q[0]-14}" y="${q[1]+5}" text-anchor="end">북극성 (실제로는 약 5배 거리)</text>`}
+ const nx=c.seq[cs.step];
+ c.st.forEach((s,i)=>{const[x,y]=p(s[1],s[2]),r=2.5+s[3]*1.6,used=c.seq.slice(0,cs.step).includes(i);
+  const lit=!done&&((cs.step===0&&i===nx)||(cs.hint&&i===nx));
+  o+=`<g class="bd" data-s="${i}" role="button" tabindex="0" aria-label="${s[0]}"><circle cx="${x}" cy="${y}" r="22" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r*3.2}" fill="url(#w-cs)" opacity="${used?1:.55}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${cs.bad===i?'#ff6b81':'#fff'}"/>`+
+   (lit?`<circle class="${reduce?'':'pulse'}" cx="${x}" cy="${y}" r="15" fill="none" stroke="#ff8a65" stroke-width="3"/>`:'')+
+   (s[4]==='l'?`<text class="lab" x="${x-r-10}" y="${y+5}" text-anchor="end">`:s[4]==='r'?`<text class="lab" x="${x+r+10}" y="${y+5}" text-anchor="start">`:s[4]==='u'?`<text class="lab" x="${x}" y="${y-r-12}" text-anchor="middle">`:`<text class="lab" x="${x}" y="${y+r+20}" text-anchor="middle">`)+`${s[0]}</text></g>`});
+ return o;
+}
+const rocket=`<g id="rk" style="pointer-events:none"><path d="M-10 -3L-21 0L-10 3Z" fill="#ffb347"/><path d="M-10 -6L-16 -12L-13 -6ZM-10 6L-16 12L-13 6Z" fill="#ff8a65"/><path d="M15 0Q10 -7 3 -7H-10V7H3Q10 7 15 0Z" fill="#eef0ff"/><circle cx="3" cy="0" r="2.8" fill="#4f8dff"/></g>`;
+function tgt(){const p=P[st.sel];if(!p)return null;let x=p.x-p.r-22,y=p.y-p.r-14,a=38;if(x<18){x=p.x+p.r+22;a=142}if(y<18){y=p.y+p.r+16;a=a===38?-38:-142}return{x,y,a}}
+function setRk(){const g=document.getElementById('rk');if(g&&rk)g.setAttribute('transform',`translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${rk.a.toFixed(0)})`)}
+function draw(){
+ const W=map.clientWidth,H=map.clientHeight;if(!W||!H)return;P={};
+ map.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ let o=sky(W,H)+(st.mode==='sol'?drawSol(W,H):st.mode==='deep'?drawDeep(W,H):drawCon(W,H));
+ if(st.mode!=='con')o+=rocket;
+ map.innerHTML=o;
+ if(st.mode!=='con'){const T=tgt();if(anim)anim.to=T;else if(T)rk=T;setRk()}
+}
+function fly(){
+ if(!anim)return;const{from:f,to:t}=anim;if(!t){anim=null;return}
+ const k=Math.min(1,(performance.now()-anim.t0)/950),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;
+ const mx=(f.x+t.x)/2,my=(f.y+t.y)/2,dx=t.x-f.x,dy=t.y-f.y,cx=mx-dy*.25,cy=my+dx*.25;
+ const x=(1-e)**2*f.x+2*(1-e)*e*cx+e*e*t.x,y=(1-e)**2*f.y+2*(1-e)*e*cy+e*e*t.y;
+ const tx=2*(1-e)*(cx-f.x)+2*e*(t.x-cx),ty=2*(1-e)*(cy-f.y)+2*e*(t.y-cy);
+ rk={x,y,a:k<1?Math.atan2(ty,tx)*180/Math.PI:t.a};setRk();
+ if(k<1)requestAnimationFrame(fly);else{anim=null;rk=t;setRk()}
+}
+function select(id){
+ const b=BY[id];const from=rk&&b.map===st.mode?{...rk}:null;
+ st.sel=id;st.mode=b.map;st.qi=firstOpen(id);picked=null;
+ anim=from&&!reduce?{from,t0:performance.now()}:null;if(!from)rk=null;
+ save();head();draw();panelR();if(anim)requestAnimationFrame(fly);
+}
+function curQ(){const b=BY[st.sel],k=b.id+st.qi;if(!ord[k])ord[k]=shuffle(4);return{b,q:b.qs[st.qi],o:ord[k]}}
+function panelR(){
+ if(st.mode==='con')return conPanel();
+ const b=BY[st.sel],r=res(b.id);
+ let h=`<div class="kind">${b.kind}</div><h2>${b.name}</h2><p class="fact">${b.fact}</p><div class="pips">${r.map((v,i)=>`<span class="${v===true?'t':v===false?'f':i===st.qi?'c':''}"></span>`).join('')}</div>`;
+ if(st.qi<2){
+  const{q,o}=curQ(),ans=picked!==null;
+  h+=`<p class="qn">문제 ${st.qi+1} / 2</p><h3 class="q">${q.q}</h3><div class="choices">${o.map((ci,k)=>`<button class="ch ${ans&&ci===0?'ok':ans&&k===picked?'no':''}" data-act="ans" data-k="${k}" ${ans?'disabled':''}>${q.c[ci]}</button>`).join('')}</div>`;
+  if(ans){const ok=o[picked]===0;h+=`<div class="fb ${ok?'':'bad'}"><b>${ok?'정답이에요! 별 하나 획득':'아쉬워요. 초록색이 정답이에요'}</b><p>${q.e}</p></div><div class="acts"><button class="go" data-act="next">${st.qi<1&&r[1]===null?'다음 문제':'탐사 결과 보기'}</button></div>`}
+ }else{
+  const n=r.filter(v=>v===true).length;
+  h+=`<p class="qn">탐사 완료 · 별 ${n}개 획득</p><ul class="sum">${b.qs.map((q,i)=>`<li><b class="${r[i]?'':'x'}">${r[i]?'정답':'오답'}</b> ${q.q}<br>${q.e}</li>`).join('')}</ul><div class="acts"><button class="go" data-act="dest">다음 목적지로 출발</button>${n<2?'<button class="ghost" data-act="retry">틀린 문제 다시 풀기</button>':''}</div>`;
+ }
+ panel.innerHTML=h;
+}
+function conPanel(){
+ const c=CON.find(k=>k.id===cs.id),done=cs.step>=c.seq.length,got=st.con[c.id];
+ panel.innerHTML=`<div class="picker">${CON.map(k=>`<button data-act="con" data-id="${k.id}" aria-pressed="${k.id===c.id}">${st.con[k.id]?'★ ':''}${k.name}</button>`).join('')}</div>
+ <div class="kind">별자리 · ${c.season}</div><h2>${c.name}</h2>
+ <div class="pips">${c.seq.slice(1).map((_,i)=>`<span class="${i<cs.step-1?'t':''}"></span>`).join('')}</div>
+ ${done?`<div class="fb"><b>${c.name} 완성! ${got?'별 두 개 획득':''}</b><p>${c.info}</p></div><div class="acts"><button class="ghost" data-act="conreset">다시 잇기</button>${CON.find(k=>!st.con[k.id])?'<button class="go" data-act="connext">다음 별자리</button>':''}</div>`
+ :`<p class="fact">${cs.step===0?'반짝이는 별에서 출발해 별을 차례로 눌러 선을 이어요.':cs.hint?'반짝이는 별이 다음 차례예요.':`선 ${cs.step-1} / ${c.seq.length-1} · 다음 별을 눌러요.`}</p><p class="fact">완성하면 별자리 이야기가 열려요.</p>`}`;
+}
+function conClick(i){
+ const c=CON.find(k=>k.id===cs.id);if(cs.step>=c.seq.length)return;
+ if(i===c.seq[cs.step]){cs.step++;cs.hint=false;cs.bad=-1;if(cs.step===c.seq.length){st.con[c.id]=true;save();head();dex()}}
+ else{cs.hint=true;cs.bad=i;setTimeout(()=>{if(cs.bad===i){cs.bad=-1;if(st.mode==='con')draw()}},500)}
+ draw();conPanel();
+}
+function setCon(id){const c=CON.find(k=>k.id===id);cs={id,step:st.con[id]?c.seq.length:0,hint:false,bad:-1};st.mode='con';head();draw();conPanel()}
+function dex(){
+ $('#dex').innerHTML=ALL.map(b=>{const n=res(b.id).filter(v=>v===true).length,seen=res(b.id).some(v=>v!==null);
+  return`<button class="card ${seen?'':'lock'}" data-act="go" data-id="${b.id}"><span class="orb" style="background:radial-gradient(circle at 35% 32%,${b.c1},${b.c2})"></span><h3>${b.name}<small>${'★'.repeat(n)}${'☆'.repeat(2-n)}</small></h3><p>${seen?b.fact:'탐사하면 정보가 열려요'}</p></button>`}).join('')+
+ CON.map(c=>`<button class="card ${st.con[c.id]?'':'lock'}" data-act="con" data-id="${c.id}"><span class="orb" style="background:radial-gradient(circle at 35% 32%,${c.c1},${c.c2} 70%,#141b3c)"></span><h3>${c.name}<small>${st.con[c.id]?'★★':'☆☆'}</small></h3><p>${st.con[c.id]?c.info:'별자리를 이으면 정보가 열려요'}</p></button>`).join('');
+}
+function nextDest(){
+ const i=ALL.findIndex(b=>b.id===st.sel),list=[...ALL.slice(i+1),...ALL.slice(0,i)];
+ const n=list.find(b=>firstOpen(b.id)<2);
+ if(n)select(n.id);else{const c=CON.find(k=>!st.con[k.id]);if(c)setCon(c.id);else select(st.sel)}
+}
+function reset(){st={res:{},con:{},mode:'sol',sel:'earth',qi:0};ord={};picked=null;cs={id:'dipper',step:0,hint:false,bad:-1};rk=null;save();select('earth');dex()}
+function resetUI(){$('#rs').innerHTML=confirmReset?'정말 모든 별을 지울까요? <button class="ghost" data-act="resetyes">예, 지워요</button> <button class="ghost" data-act="resetno">아니요</button>':'<button class="ghost" data-act="reset">처음부터 다시</button>'}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act],[data-mode],[data-id],[data-s]');if(!t)return;
+ if(t.dataset.mode){const m=t.dataset.mode;if(m==='con')return setCon(cs.id);if(BY[st.sel].map===m)return select(st.sel);const n=ALL.find(b=>b.map===m&&firstOpen(b.id)<2)||ALL.find(b=>b.map===m);rk=null;st.mode=m;return select(n.id)}
+ const a=t.dataset.act;
+ if(!a&&t.dataset.s!==undefined)return conClick(+t.dataset.s);
+ if(!a&&t.dataset.id)return select(t.dataset.id);
+ if(a==='ans'&&picked===null){const{b,o}=curQ();picked=+t.dataset.k;res(b.id)[st.qi]=o[picked]===0;save();head();draw();dex();panelR()}
+ if(a==='next'){picked=null;st.qi=firstOpen(st.sel);save();panelR();draw()}
+ if(a==='dest')nextDest();
+ if(a==='retry'){const r=res(st.sel);r.forEach((v,i)=>{if(v===false){r[i]=null;delete ord[st.sel+i]}});select(st.sel);dex()}
+ if(a==='go'){select(t.dataset.id);map.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}
+ if(a==='con'){setCon(t.dataset.id);if(t.classList.contains('card'))map.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}
+ if(a==='conreset'){cs.step=0;cs.hint=false;draw();conPanel()}
+ if(a==='connext'){const c=CON.find(k=>!st.con[k.id]);if(c)setCon(c.id)}
+ if(a==='reset'||a==='resetno'){confirmReset=a==='reset';resetUI()}
+ if(a==='resetyes'){confirmReset=false;resetUI();reset()}
+});
+map.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.bd');if(!g)return;e.preventDefault();const sid=g.dataset.s,id=g.dataset.id;if(sid!==undefined)conClick(+sid);else select(id);const again=map.querySelector(sid!==undefined?`[data-s="${sid}"]`:`[data-id="${id}"]`);if(again)again.focus()});
+
+function start(data){
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ st=data&&data.res?data:saved&&saved.res?saved:{res:{},con:{},mode:'sol',sel:'earth',qi:0};
+ st.con=st.con||{};if(!BY[st.sel])st.sel='earth';
+ window.claude?.hot?.snapshot?.(()=>st);
+ const m=st.mode;head();dex();
+ if(m==='con')setCon(cs.id);else select(st.sel);
+ const ro=new ResizeObserver(()=>{anim=null;draw()});ro.observe(map);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
