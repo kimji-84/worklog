@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별자리 탐사 교실</title>
+<meta name="claude:search" content="학생들이 별자리를 배우고 나만의 별자리를 만들어 A4 포스터로 전시하는 수업용 웹앱. 별을 찍고 선을 이어 별자리를 그리고, 이야기와 과학 사실을 적으면 포스터가 만들어지며, 작품 코드로 모은 반 전체 작품을 PDF로 저장해 벽에 전시하거나 슬라이드쇼로 보여 줄 수 있습니다. 밤하늘 색의 별자리 만들기 도구이자 학급 전시장입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom tool, warm and clear; children make, the teacher gathers
+   IDEA a planetarium workshop table: a dark sky sheet you pin stars on, then a printed exhibition poster
+   PICTURE the live sky editor (stars, lines, glow) and the A4 poster it becomes
+   COLOUR deep sky #0b1026, starlight ink, coral #ff8a65 for lines and actions, gold for headings on posters
+   TYPE Jua for titles + Noto Sans KR for text
+   LAYOUT laptop: editor left, form right; poster preview beside its buttons; phone: steps stack in order */
+:root{color-scheme:dark;--bg:#0b1026;--deep:#070b1c;--panel:#141b3c;--line:#2a3366;--ink:#eef0ff;--mute:#aab2dc;--act:#ff8a65;--gold:#ffe39a;--ok:#6fe3b0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:linear-gradient(var(--deep),var(--bg))}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px}
+h1{font-size:clamp(32px,5vw,46px)}
+.sub{margin:4px 0 0;color:var(--mute)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.steps button{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:transparent;font-weight:700}
+.steps button small{color:var(--mute);font-weight:500;margin-right:6px}
+.steps button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps button[aria-selected=true] small{color:#4a5280}
+.view[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:6px 12px;border:0;background:transparent;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--act);color:#1a0d07;font-weight:700}
+.sw{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;padding:0}
+.sw i{width:18px;height:18px;border-radius:50%;display:block}
+.sw[aria-pressed=true]{border-color:var(--act)}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:transparent}
+.btn.go{background:var(--act);color:#1a0d07;border-color:var(--act);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.sky{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 70% 15%,#1b2763,var(--deep) 70%);border:1px solid var(--line);touch-action:none}
+.sky svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tip{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.temp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.temp b{flex:none;width:120px;height:8px;border-radius:9px;background:linear-gradient(90deg,#9cc4ff,#fff,#fff1a8,#ffc078,#ff8a6b)}
+.checks{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.checks li{font-size:14px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.checks li.on{border-color:var(--ok);color:var(--ok)}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.form .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input,select,textarea{font-size:16px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0f1533;font-weight:400}
+textarea{resize:vertical;min-height:72px;line-height:1.5}
+.helps{display:flex;flex-wrap:wrap;gap:6px}
+.helps button{font-size:13px;padding:6px 10px;border-radius:99px;border:1px dashed var(--line);background:transparent;text-align:left;min-height:36px}
+.helps button:hover{border-color:var(--act)}
+.note{font-size:14px;color:var(--mute);margin:0}
+.msg{font-size:14px;color:var(--ok);margin:0;min-height:1.5em}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.pview{display:flex;justify-content:center;background:#060915;border-radius:20px;padding:18px;border:1px solid var(--line)}
+.pview canvas{width:100%;max-width:520px;height:auto;border-radius:6px;box-shadow:0 10px 30px #0008}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.code{font-family:ui-monospace,monospace;font-size:13px;min-height:90px;word-break:break-all}
+.learn{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.learn .card{display:grid;gap:8px;align-content:start}
+.learn svg{width:100%;height:120px;display:block;background:var(--deep);border-radius:14px}
+.learn h3{font-size:22px}
+.learn p{margin:0;color:var(--mute)}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:f}
+.flow li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.flow li::before{counter-increment:f;content:counter(f);font-family:Jua,sans-serif;font-size:24px;color:var(--act);width:1.2em}
+.flow em{font-style:normal;color:var(--mute);white-space:nowrap;font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:14px}
+.gal figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:6px}
+.gal canvas{width:100%;height:auto;border-radius:6px;cursor:zoom-in}
+.gal figcaption{font-size:14px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.gal figcaption b{font-family:Jua,sans-serif;font-weight:400;font-size:17px;display:block}
+.gal figcaption button{min-height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:13px;padding:4px 8px}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px;margin-top:14px}
+.show{position:fixed;inset:0;background:#03050d;z-index:10;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;padding:16px}
+.show[hidden]{display:none}
+.show canvas{max-width:100%;max-height:100%;height:auto;width:auto}
+.show .acts{padding:10px}
+#print{display:none}
+@media(max-width:820px){.grid,.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.form .two{grid-template-columns:minmax(0,1fr)}.card{padding:16px}}
+@media print{body>*:not(#print){display:none!important}#print{display:block}#print img{display:block;width:100%;height:auto;break-after:page}@page{size:A4;margin:0}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top"><div><h1>별자리 탐사 교실</h1><p class="sub">별자리를 배우고, 나만의 별자리를 만들어 벽에 전시해요.</p></div></div>
+  <nav class="steps" role="tablist">
+   <button role="tab" data-tab="learn"><small>1단계</small>탐사하기</button>
+   <button role="tab" data-tab="make"><small>2단계</small>별자리 만들기</button>
+   <button role="tab" data-tab="poster"><small>3단계</small>포스터</button>
+   <button role="tab" data-tab="hall"><small>4단계</small>전시장</button>
+  </nav>
+ </div>
+</header>
+
+<main class="band" style="padding-top:6px">
+<div class="wrap">
+
+<section class="view" id="v-learn">
+ <div class="grid">
+  <div class="learn">
+   <div class="card"><svg viewBox="0 0 300 120"><g stroke="#ff8a65" stroke-width="2"><path d="M40 80L90 60L140 66L190 80L200 104L260 104L262 80Z" fill="none"/></g><g fill="#fff"><circle cx="40" cy="80" r="4"/><circle cx="90" cy="60" r="4"/><circle cx="140" cy="66" r="5"/><circle cx="190" cy="80" r="3"/><circle cx="200" cy="104" r="4"/><circle cx="260" cy="104" r="4"/><circle cx="262" cy="80" r="5"/></g><circle cx="262" cy="20" r="4" fill="#ffe39a"/><path d="M262 76V28" stroke="#ffe39a" stroke-dasharray="3 5"/></svg><h3>별자리란?</h3><p>밝은 별들을 선으로 이어 사람·동물·물건의 이름을 붙인 것이에요. 국제천문연맹이 정한 별자리는 88개예요. 북두칠성의 국자 끝 두 별을 이어 약 5배 가면 북극성이 나와요.</p></div>
+   <div class="card"><svg viewBox="0 0 300 120"><defs><linearGradient id="tg"><stop offset="0" stop-color="#9cc4ff"/><stop offset=".3" stop-color="#fff"/><stop offset=".55" stop-color="#fff1a8"/><stop offset=".8" stop-color="#ffc078"/><stop offset="1" stop-color="#ff8a6b"/></linearGradient></defs><rect x="24" y="52" width="252" height="16" rx="8" fill="url(#tg)"/><g font-size="13" fill="#eef0ff" font-family="sans-serif" text-anchor="middle"><text x="34" y="36">뜨거움</text><text x="266" y="36">차가움</text><text x="34" y="96">1만 °C↑</text><text x="150" y="96">태양 약 5,500 °C</text><text x="260" y="96">약 3,000 °C</text></g></svg><h3>별의 색 = 표면 온도</h3><p>파란 별이 가장 뜨겁고, 흰색·노란색·주황색·붉은색으로 갈수록 온도가 낮아요. 오리온자리의 리겔은 파랗고 베텔게우스는 붉어요.</p></div>
+   <div class="card"><svg viewBox="0 0 300 120"><g fill="#fff"><circle cx="50" cy="60" r="16" opacity=".25"/><circle cx="50" cy="60" r="9"/><circle cx="120" cy="60" r="6"/><circle cx="180" cy="60" r="4"/><circle cx="230" cy="60" r="2.6"/><circle cx="270" cy="60" r="1.6"/></g><g font-size="13" fill="#aab2dc" font-family="sans-serif" text-anchor="middle"><text x="50" y="104">1등성</text><text x="120" y="104">2등성</text><text x="180" y="104">3등성</text><text x="250" y="104">… 6등성</text></g></svg><h3>밝기는 등급으로</h3><p>숫자가 작을수록 밝아요. 1등성은 6등성보다 약 100배 밝아요. 맨눈으로는 6등성까지 볼 수 있어요.</p></div>
+   <div class="card"><svg viewBox="0 0 300 120"><g stroke="#aab2dc" stroke-dasharray="3 4"><path d="M20 60L130 20M20 60L270 50M20 60L190 100"/></g><circle cx="20" cy="60" r="7" fill="#6fd0ff"/><g fill="#fff"><circle cx="130" cy="20" r="4"/><circle cx="270" cy="50" r="5"/><circle cx="190" cy="100" r="4"/></g><g font-size="13" fill="#eef0ff" font-family="sans-serif"><text x="10" y="86">지구</text><text x="140" y="24">가까운 별</text><text x="222" y="80">먼 별</text></g></svg><h3>거리는 제각각</h3><p>한 별자리의 별들도 지구에서 떨어진 거리가 모두 달라요. 지구에서 볼 때만 한데 모여 보이는 거예요.</p></div>
+  </div>
+  <div class="card">
+   <h2 style="font-size:30px">오늘의 탐사 순서</h2>
+   <ol class="flow">
+    <li>게임으로 실제 별자리 잇기 <em>15분</em></li>
+    <li>왼쪽 개념 카드 함께 읽기 <em>10분</em></li>
+    <li>나만의 별자리 만들기 <em>30분</em></li>
+    <li>포스터 확인하고 작품 코드 보내기 <em>5분</em></li>
+    <li>전시장에서 모아 인쇄·전시 <em>다음 차시</em></li>
+   </ol>
+   <h3 style="font-size:20px;margin-top:16px">작품 조건</h3>
+   <p class="note">별 5개 이상, 선 4개 이상, 별자리 이름, 과학 사실 2가지, 찾는 방법 1가지</p>
+   <div class="acts" style="margin-top:14px"><a class="btn" id="gameLink" href="https://claude.ai/artifact/MjaFKhRV4EFjtU1gQthLxR" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">별빛 탐사대 게임 열기</a><button class="btn go" data-tab="make">별자리 만들러 가기</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-make">
+ <div class="grid">
+  <div>
+   <div class="tools">
+    <div class="seg" id="mode"><button data-m="star">별 찍기</button><button data-m="line">선 잇기</button><button data-m="erase">지우기</button></div>
+    <div class="seg" id="bright"><button data-b="1">1등성</button><button data-b="2">2등성</button><button data-b="3">3등성</button></div>
+    <div id="cols" style="display:flex;gap:6px"></div>
+   </div>
+   <div class="sky" id="skyBox"><svg id="sky" viewBox="0 0 1000 750" preserveAspectRatio="xMidYMid meet" aria-label="별자리 그리는 하늘"></svg></div>
+   <p class="tip" id="tip"></p>
+   <div class="tools" style="margin-top:8px;justify-content:space-between">
+    <div class="temp">파랑 <b></b> 빨강 · 왼쪽일수록 뜨거운 별</div>
+    <div class="acts"><button class="btn" id="undo">되돌리기</button><button class="btn" id="clearSky">하늘 비우기</button><button class="btn" id="newWork">새 작품</button></div>
+   </div>
+   <ul class="checks" id="checks"></ul>
+  </div>
+  <div class="card form" id="form">
+   <p class="note" id="sampleNote">예시 작품이 열려 있어요. ‘새 작품’을 눌러 내 별자리를 시작하세요.</p>
+   <div class="two"><label>별자리 이름<input id="f-name" maxlength="20"></label><label>만든 사람<input id="f-by" maxlength="24"></label></div>
+   <div class="two"><label>볼 수 있는 계절<select id="f-season"><option>봄</option><option>여름</option><option>가을</option><option>겨울</option><option>일 년 내내</option></select></label><label>하늘 방향<select id="f-dir"><option>북쪽 하늘</option><option>남쪽 하늘</option><option>동쪽 하늘</option><option>서쪽 하늘</option><option>머리 위</option></select></label></div>
+   <label>가장 밝은 별의 이름<input id="f-bright" maxlength="14"></label>
+   <label>별자리 이야기<textarea id="f-story" maxlength="160"></textarea></label>
+   <label>과학 사실 1<textarea id="f-f1" maxlength="110"></textarea></label>
+   <label>과학 사실 2<textarea id="f-f2" maxlength="110"></textarea></label>
+   <div><p class="note" style="margin-bottom:6px">막히면 눌러서 빈 칸에 넣고, 내 별자리에 맞게 고쳐 써요.</p><div class="helps" id="helps"></div></div>
+   <label>찾는 방법<textarea id="f-how" maxlength="110"></textarea></label>
+   <button class="btn go" data-tab="poster">포스터 보기</button>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-poster">
+ <div class="pgrid">
+  <div class="pview"><canvas id="pc" width="1240" height="1754" aria-label="별자리 포스터 미리보기"></canvas></div>
+  <div class="card" style="display:grid;gap:14px">
+   <h2 style="font-size:30px">포스터가 완성됐어요</h2>
+   <p class="note">A4 세로 크기예요. 조건을 다 채우면 전시 준비 완료!</p>
+   <ul class="checks" id="checks2" style="margin:0"></ul>
+   <div class="acts"><button class="btn go" id="toHall">이 기기 전시장에 보내기</button><button class="btn" id="png">PNG로 저장</button><button class="btn" id="printOne">인쇄하기</button></div>
+   <p class="msg" id="pmsg" aria-live="polite"></p>
+   <h3 style="font-size:20px">작품 코드</h3>
+   <p class="note">각자 기기에서 만들었다면 이 코드를 복사해 선생님께 보내요. 선생님은 전시장에 붙여 넣으면 돼요.</p>
+   <textarea class="code" id="code" readonly></textarea>
+   <div class="acts"><button class="btn" id="copy">코드 복사</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-hall">
+ <div class="card" style="display:grid;gap:12px">
+  <div class="top"><div><h2 style="font-size:30px">우리 반 별자리 전시장 <span id="hcount" style="color:var(--gold)"></span></h2><p class="note">작품 하나가 A4 한 장이 돼요. PDF로 저장해 인쇄하면 벽에 바로 붙일 수 있어요.</p></div>
+  <div class="acts"><button class="btn go" id="pdf">전체 PDF로 저장 (A4)</button><button class="btn" id="printAll">전체 인쇄</button><button class="btn" id="slides">슬라이드쇼</button></div></div>
+  <p class="msg" id="hmsg" aria-live="polite"></p>
+  <label class="form" style="display:grid;gap:6px;font-weight:700;font-size:14px">학생 작품 코드 붙여넣기 (여러 개면 한 줄에 하나씩)<textarea class="code" id="paste"></textarea></label>
+  <div class="acts"><button class="btn" id="addCodes">전시장에 추가</button></div>
+ </div>
+ <div id="gal"></div>
+</section>
+
+</div>
+</main>
+
+<div class="show" id="show" hidden><canvas id="sc" width="1240" height="1754"></canvas><div class="acts"><button class="btn" id="sPrev">이전</button><span id="sNum" class="note" style="align-self:center"></span><button class="btn" id="sNext">다음</button><button class="btn go" id="sClose">닫기</button></div></div>
+<div id="print"></div>
+
+<script>
+{
+const KEY='constellation-studio-v1';
+const COLS=[['#9cc4ff','파란 별 (가장 뜨거움)'],['#ffffff','흰 별'],['#fff1a8','노란 별 (태양과 비슷)'],['#ffc078','주황 별'],['#ff8a6b','붉은 별 (가장 차가움)']];
+const RAD=[0,13,8.5,5];
+const HELPS=['별의 색은 표면 온도를 알려 줘요. 파란 별이 붉은 별보다 뜨거워요.','이 별자리의 별들은 지구에서 떨어진 거리가 저마다 달라요.','지구가 자전해서 이 별자리는 밤새 동쪽에서 서쪽으로 움직여 보여요.','지구가 공전해서 계절마다 보이는 별자리가 달라요.','1등성은 6등성보다 약 100배 밝아요.','별이 반짝이는 것은 지구 대기가 흔들리기 때문이에요.'];
+const SAMPLE={id:'sample',sample:true,name:'종이배자리',by:'예시 작품',season:'겨울',dir:'남쪽 하늘',bright:'뱃머리별',
+ story:'별을 찾아 바다를 건너던 종이배가 너무 높이 떠올라 밤하늘의 별자리가 되었대요.',
+ f1:'뱃머리별은 파란색이라서 이 별자리에서 표면 온도가 가장 높아요.',f2:'이 별자리의 별들은 지구에서 떨어진 거리가 저마다 달라요.',
+ how:'남쪽 하늘에서 오리온자리의 띠 세 별을 찾고, 그 아래로 주먹 두 개만큼 내려가요.',
+ s:[[240,440,2,1],[370,540,3,2],[630,540,2,2],[770,430,1,0],[500,180,2,1],[360,410,3,3],[640,410,2,4],[505,300,3,2]],l:[[0,1],[1,2],[2,3],[3,6],[6,4],[4,5],[5,0],[4,7]]};
+const $=s=>document.querySelector(s);
+let st,mode='star',bri=2,col=1,pick=-1,drag=null,undo=[];
+let DL=null;try{window.claude?.use?.('downloads')?.then(d=>DL=d,()=>{})}catch(e){}
+const blank=()=>({id:Math.random().toString(36).slice(2,10),name:'',by:'',season:'겨울',dir:'남쪽 하늘',bright:'',story:'',f1:'',f2:'',how:'',s:[],l:[]});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const W=()=>st.work;
+
+/* ---------- tabs ---------- */
+function tab(t){st.tab=t;document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);document.querySelectorAll('.steps button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ if(t==='poster')posterView();if(t==='hall')hall();save()}
+
+/* ---------- editor ---------- */
+function rnd(seed){let s=seed%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647}
+const bgStars=(()=>{const r=rnd(5);let o='';for(let i=0;i<170;i++)o+=`<circle cx="${(r()*1000).toFixed(0)}" cy="${(r()*750).toFixed(0)}" r="${(r()**3*1.8+.5).toFixed(1)}" fill="#fff" opacity="${(.15+r()*.45).toFixed(2)}"/>`;return o})();
+function drawSky(){
+ const w=W();let o=`<defs>${COLS.map((c,i)=>`<radialGradient id="gl${i}"><stop offset="0" stop-color="${c[0]}" stop-opacity=".8"/><stop offset=".4" stop-color="${c[0]}" stop-opacity=".22"/><stop offset="1" stop-color="${c[0]}" stop-opacity="0"/></radialGradient>`).join('')}</defs><rect width="1000" height="750" fill="transparent"/>${bgStars}`;
+ w.l.forEach(([a,b],i)=>{const p=w.s[a],q=w.s[b];if(!p||!q)return;o+=`<g data-l="${i}"><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="transparent" stroke-width="22"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#ff8a65" stroke-width="4" stroke-linecap="round" opacity=".9"/></g>`});
+ const bi=brightest(w);
+ w.s.forEach(([x,y,b,c],i)=>{const R=RAD[b];o+=`<g data-s="${i}" style="cursor:${mode==='erase'?'not-allowed':'pointer'}"><circle cx="${x}" cy="${y}" r="26" fill="transparent"/><circle cx="${x}" cy="${y}" r="${R*4}" fill="url(#gl${c})"/><circle cx="${x}" cy="${y}" r="${R}" fill="${COLS[c][0]}"/>${pick===i?`<circle cx="${x}" cy="${y}" r="${R+12}" fill="none" stroke="#ff8a65" stroke-width="3" stroke-dasharray="6 5"/>`:''}</g>`;
+  if(i===bi&&w.bright)o+=`<text x="${x}" y="${y-R-16}" text-anchor="middle" font-size="26" fill="#eef0ff" font-family="Noto Sans KR,sans-serif" style="paint-order:stroke;stroke:#070b1c;stroke-width:6px" pointer-events="none">${esc(w.bright)}</text>`});
+ if(!w.s.length)o+=`<text x="500" y="380" text-anchor="middle" font-size="30" fill="#aab2dc" font-family="Noto Sans KR,sans-serif">하늘을 눌러 첫 별을 찍어 보세요</text>`;
+ $('#sky').innerHTML=o;
+ $('#tip').textContent=mode==='star'?'빈 하늘을 누르면 별이 생겨요. 별을 끌면 옮겨지고, 누르면 고른 밝기·색으로 바뀌어요.':mode==='line'?(pick<0?'이을 첫 별을 누르세요.':'다음 별을 누르면 선이 이어져요. 같은 선을 다시 이으면 지워져요.'):'지울 별이나 선을 누르세요.';
+ checks();
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function brightest(w){let bi=-1;w.s.forEach((s,i)=>{if(bi<0||s[2]<w.s[bi][2])bi=i});return bi}
+function pt(e){const sv=$('#sky'),m=sv.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[Math.round(Math.max(15,Math.min(985,p.x))),Math.round(Math.max(15,Math.min(735,p.y)))]}
+function push(){undo.push(JSON.stringify({s:W().s,l:W().l}));if(undo.length>60)undo.shift()}
+function changed(){leaveSample();save();drawSky()}
+function leaveSample(){if(W().sample){W().sample=false;W().id=blank().id;W().by=W().by==='예시 작품'?'':W().by;fillForm()}}
+$('#sky').addEventListener('pointerdown',e=>{
+ const g=e.target.closest('[data-s],[data-l]'),w=W();
+ const si=g&&g.dataset.s!==undefined?+g.dataset.s:-1,li=g&&g.dataset.l!==undefined?+g.dataset.l:-1;
+ if(mode==='star'){
+  if(si>=0){drag={i:si,moved:false,start:JSON.stringify({s:w.s,l:w.l})};$('#sky').setPointerCapture(e.pointerId);return}
+  if(w.s.length>=30){$('#tip').textContent='별은 30개까지 찍을 수 있어요.';return}
+  push();w.s.push([...pt(e),bri,col]);changed();return}
+ if(mode==='line'){
+  if(si<0){pick=-1;drawSky();return}
+  if(pick<0||pick===si){pick=pick===si?-1:si;drawSky();return}
+  push();const k=w.l.findIndex(([a,b])=>(a===pick&&b===si)||(a===si&&b===pick));if(k>=0)w.l.splice(k,1);else w.l.push([pick,si]);pick=si;changed();return}
+ if(mode==='erase'){
+  if(si>=0){push();w.s.splice(si,1);w.l=w.l.filter(([a,b])=>a!==si&&b!==si).map(([a,b])=>[a>si?a-1:a,b>si?b-1:b]);pick=-1;changed()}
+  else if(li>=0){push();w.l.splice(li,1);changed()}}
+});
+$('#sky').addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),s=W().s[drag.i];if(!drag.moved&&Math.hypot(p[0]-s[0],p[1]-s[1])<8)return;drag.moved=true;s[0]=p[0];s[1]=p[1];drawSky()});
+$('#sky').addEventListener('pointerup',()=>{if(!drag)return;const s=W().s[drag.i];undo.push(drag.start);if(!drag.moved){s[2]=bri;s[3]=col}drag=null;changed()});
+function tools(){
+ document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+ document.querySelectorAll('#bright button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===bri));
+ $('#cols').innerHTML=COLS.map((c,i)=>`<button class="sw" data-c="${i}" aria-pressed="${i===col}" title="${c[1]}" aria-label="${c[1]}"><i style="background:${c[0]}"></i></button>`).join('');
+}
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;pick=-1;tools();drawSky()};
+$('#bright').onclick=e=>{const b=e.target.closest('button');if(!b)return;bri=+b.dataset.b;tools()};
+$('#cols').onclick=e=>{const b=e.target.closest('button');if(!b)return;col=+b.dataset.c;tools()};
+$('#undo').onclick=()=>{const u=undo.pop();if(!u)return;Object.assign(W(),JSON.parse(u));pick=-1;save();drawSky()};
+let armC=0,armN=0;
+$('#clearSky').onclick=e=>{if(!armC){armC=setTimeout(()=>{armC=0;e.target.textContent='하늘 비우기'},3000);e.target.textContent='한 번 더 누르면 비워져요';return}clearTimeout(armC);armC=0;e.target.textContent='하늘 비우기';push();W().s=[];W().l=[];pick=-1;changed()};
+$('#newWork').onclick=e=>{if(!armN){armN=setTimeout(()=>{armN=0;e.target.textContent='새 작품'},3000);e.target.textContent='지금 작품을 지우고 시작할까요? 한 번 더';return}clearTimeout(armN);armN=0;e.target.textContent='새 작품';st.work=blank();undo=[];pick=-1;save();fillForm();drawSky()};
+
+/* ---------- form ---------- */
+const F=['name','by','season','dir','bright','story','f1','f2','how'];
+function fillForm(){F.forEach(k=>$('#f-'+k).value=W()[k]||'');$('#sampleNote').hidden=!W().sample}
+F.forEach(k=>$('#f-'+k).addEventListener('input',e=>{W()[k]=e.target.value;if(W().sample&&k!=='by'){leaveSample()}save();checks();if(k==='bright')drawSky()}));
+$('#helps').innerHTML=HELPS.map((h,i)=>`<button data-h="${i}">${h}</button>`).join('');
+$('#helps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=!W().f1.trim()?'f1':!W().f2.trim()?'f2':null;if(!k){b.blur();return}W()[k]=HELPS[+b.dataset.h];leaveSample();fillForm();save();checks()};
+function conds(w){return[['별 5개 이상',w.s.length>=5],['선 4개 이상',w.l.length>=4],['별자리 이름',!!w.name.trim()],['만든 사람',!!w.by.trim()],['과학 사실 2가지',!!(w.f1.trim()&&w.f2.trim())],['찾는 방법',!!w.how.trim()]]}
+function checks(){const c=conds(W()),html=c.map(([t,o])=>`<li class="${o?'on':''}">${o?'✓ ':''}${t}</li>`).join('')+(c.every(x=>x[1])?'<li class="on">전시 준비 완료</li>':'');$('#checks').innerHTML=html;$('#checks2').innerHTML=html}
+
+/* ---------- poster (canvas, A4 1240x1754) ---------- */
+function wrap(ctx,t,max,n){const out=[];for(const para of String(t||'').split('\n')){let cur='';for(const w of para.split(' ')){const tr=cur?cur+' '+w:w;if(ctx.measureText(tr).width<=max){cur=tr;continue}if(cur)out.push(cur);cur='';for(const ch of w){if(ctx.measureText(cur+ch).width>max){out.push(cur);cur=ch}else cur+=ch}}out.push(cur)}
+ let r=out.filter(x=>x.trim());if(r.length>n){r=r.slice(0,n);let l=r[n-1];while(l&&ctx.measureText(l+'…').width>max)l=l.slice(0,-1);r[n-1]=l+'…'}return r}
+function hash(s){let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))%2147483646;return h}
+function poster(cv,w,sc){
+ cv.width=Math.round(1240*sc);cv.height=Math.round(1754*sc);const x=cv.getContext('2d');x.setTransform(sc,0,0,sc,0,0);
+ let g=x.createLinearGradient(0,0,0,1754);g.addColorStop(0,'#070b1c');g.addColorStop(.55,'#121a48');g.addColorStop(1,'#0b1026');x.fillStyle=g;x.fillRect(0,0,1240,1754);
+ const r=rnd(hash(w.name+w.by));for(let i=0;i<320;i++){x.globalAlpha=.15+r()*.55;x.fillStyle='#fff';x.beginPath();x.arc(r()*1240,r()*1754,r()**3*2.2+.6,0,7);x.fill()}x.globalAlpha=1;
+ x.textBaseline='alphabetic';x.fillStyle='#aab2dc';x.font='500 28px "Noto Sans KR",sans-serif';x.fillText('우리 반 별자리 탐사 전시',96,118);
+ let fs=92;x.font=`${fs}px Jua,"Noto Sans KR",sans-serif`;while(fs>54&&x.measureText(w.name||'이름 없는 별자리').width>1048){fs-=4;x.font=`${fs}px Jua,"Noto Sans KR",sans-serif`}
+ x.fillStyle='#eef0ff';x.fillText(w.name||'이름 없는 별자리',96,214);
+ x.font='500 32px "Noto Sans KR",sans-serif';x.fillStyle='#ffe39a';x.fillText(`${w.by||'만든 사람'}  ·  ${w.season} · ${w.dir}`,96,272);
+ const px=96,py=320,pw=1048,ph=720,k=Math.min(pw/1000,ph/750);
+ x.fillStyle='rgba(5,8,22,.55)';x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=2;x.beginPath();x.roundRect(px,py,pw,ph,32);x.fill();x.stroke();
+ x.save();x.beginPath();x.roundRect(px,py,pw,ph,32);x.clip();x.translate(px+(pw-1000*k)/2,py+(ph-750*k)/2);x.scale(k,k);
+ x.strokeStyle='#ff8a65';x.lineWidth=5;x.lineCap='round';x.globalAlpha=.9;w.l.forEach(([a,b])=>{const p=w.s[a],q=w.s[b];if(!p||!q)return;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke()});x.globalAlpha=1;
+ const bi=brightest(w);
+ w.s.forEach(([sx,sy,b,c],i)=>{const R=RAD[b]*1.15,C=COLS[c][0],gr=x.createRadialGradient(sx,sy,0,sx,sy,R*4.5);gr.addColorStop(0,C+'cc');gr.addColorStop(.4,C+'38');gr.addColorStop(1,C+'00');x.fillStyle=gr;x.beginPath();x.arc(sx,sy,R*4.5,0,7);x.fill();x.fillStyle=C;x.beginPath();x.arc(sx,sy,R,0,7);x.fill();
+  if(i===bi&&w.bright){x.font='500 28px "Noto Sans KR",sans-serif';x.textAlign='center';x.lineWidth=7;x.strokeStyle='#070b1c';x.strokeText(w.bright,sx,sy-R-18);x.fillStyle='#eef0ff';x.fillText(w.bright,sx,sy-R-18);x.textAlign='left'}});
+ x.restore();
+ let y=py+ph+76;const tw=1048,lh=46;
+ const sec=(h,lines,bullet)=>{if(!lines.length)return;x.font='42px Jua,"Noto Sans KR",sans-serif';x.fillStyle='#ffe39a';x.fillText(h,px,y);y+=56;x.font='32px "Noto Sans KR",sans-serif';x.fillStyle='#eef0ff';lines.forEach(([t,first])=>{if(bullet&&first){x.fillStyle='#ff8a65';x.fillText('●',px,y);x.fillStyle='#eef0ff'}x.fillText(t,px+(bullet?38:0),y);y+=lh});y+=20};
+ x.font='32px "Noto Sans KR",sans-serif';
+ const L=(t,n,ind)=>wrap(x,t,tw-(ind?38:0),n).map((s,i)=>[s,i===0]);
+ sec('별자리 이야기',L(w.story,3));
+ sec('과학 탐구',[...L(w.f1,2,1),...L(w.f2,2,1)],1);
+ sec('찾는 방법',L(w.how,2));
+ if(y<1712){x.font='20px "Noto Sans KR",sans-serif';x.fillStyle='#6d76a8';x.fillText('별자리 탐사 교실',px,1732);}
+ return cv;
+}
+const toBlob=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
+async function saveFile(name,blob,msgEl){
+ let d=DL;if(!d&&window.claude?.use){try{d=await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),2500))])}catch(e){}}
+ if(d){try{await d.save({filename:name,data:blob});msgEl.textContent=name+' 저장했어요.'}catch(e){msgEl.textContent=e&&e.code==='declined'?'저장을 취소했어요.':'이 화면에서는 저장할 수 없어요. 컴퓨터 브라우저에서 열어 보세요.'}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msgEl.textContent=name+' 저장했어요.';
+}
+function printWorks(list,msgEl){
+ const box=$('#print');box.innerHTML='';list.forEach(w=>{const i=new Image();i.src=poster(document.createElement('canvas'),w,1).toDataURL('image/jpeg',.92);i.alt='';box.appendChild(i)});
+ try{window.print();msgEl.textContent='인쇄 창이 열리지 않으면 PDF나 PNG로 저장한 뒤 인쇄하세요.'}catch(e){msgEl.textContent='여기서는 인쇄 창을 열 수 없어요. PDF나 PNG로 저장해 인쇄하세요.'}
+}
+function posterView(){poster($('#pc'),W(),1);$('#code').value=encode(W());checks()}
+function encode(w){const o={n:w.name,b:w.by,se:w.season,d:w.dir,br:w.bright,st:w.story,f1:w.f1,f2:w.f2,h:w.how,s:w.s,l:w.l,id:w.id};const bytes=new TextEncoder().encode(JSON.stringify(o));let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return 'STAR1-'+btoa(bin)}
+function decode(code){
+ const m=String(code).trim().match(/STAR1-([A-Za-z0-9+/=]+)/);if(!m)return null;
+ try{const bin=atob(m[1]),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+  const S=(v,n)=>String(v??'').slice(0,n),N=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+  const s=(Array.isArray(o.s)?o.s:[]).slice(0,30).map(p=>[N(p[0],15,985),N(p[1],15,735),N(p[2],1,3),N(p[3],0,4)]);
+  const l=(Array.isArray(o.l)?o.l:[]).slice(0,80).map(p=>[N(p[0],0,99),N(p[1],0,99)]).filter(([a,b])=>a<s.length&&b<s.length&&a!==b);
+  return{id:S(o.id,12)||Math.random().toString(36).slice(2,10),name:S(o.n,20),by:S(o.b,24),season:S(o.se,8)||'겨울',dir:S(o.d,8)||'남쪽 하늘',bright:S(o.br,14),story:S(o.st,160),f1:S(o.f1,110),f2:S(o.f2,110),how:S(o.h,110),s,l}}catch(e){return null}}
+$('#png').onclick=async()=>{const w=W();const b=await toBlob(poster(document.createElement('canvas'),w,1),'image/png');saveFile(`${w.name||'별자리'}_${w.by||'작품'}.png`,b,$('#pmsg'))};
+$('#printOne').onclick=()=>printWorks([W()],$('#pmsg'));
+$('#copy').onclick=async()=>{const t=$('#code');try{await navigator.clipboard.writeText(t.value);$('#pmsg').textContent='작품 코드를 복사했어요.'}catch(e){t.focus();t.select();$('#pmsg').textContent='코드가 선택됐어요. 길게 눌러 복사하세요.'}};
+$('#toHall').onclick=()=>{const w=JSON.parse(JSON.stringify(W()));delete w.sample;const i=st.gallery.findIndex(g=>g.id===w.id);if(i>=0)st.gallery[i]=w;else st.gallery.push(w);save();$('#pmsg').textContent=i>=0?'전시장 작품을 새 내용으로 바꿨어요.':'전시장에 보냈어요.'};
+
+/* ---------- hall ---------- */
+function hall(){
+ const g=st.gallery;$('#hcount').textContent=g.length?`· ${g.length}점`:'';['pdf','printAll','slides'].forEach(id=>$('#'+id).disabled=!g.length);
+ const box=$('#gal');box.innerHTML='';
+ if(!g.length){const d=document.createElement('div');d.className='empty';d.textContent='아직 전시된 작품이 없어요. 포스터 화면에서 ‘전시장에 보내기’를 누르거나, 학생 작품 코드를 붙여 넣으세요.';box.appendChild(d);return}
+ const grid=document.createElement('div');grid.className='gal';
+ g.forEach((w,i)=>{const f=document.createElement('figure'),cv=poster(document.createElement('canvas'),w,.25);cv.onclick=()=>openShow(i);cv.setAttribute('aria-label',(w.name||'작품')+' 크게 보기');
+  const cap=document.createElement('figcaption'),t=document.createElement('span'),b=document.createElement('b');b.textContent=w.name||'이름 없음';t.append(b,document.createTextNode(w.by||''));
+  const del=document.createElement('button');del.textContent='빼기';del.onclick=()=>{if(del.dataset.arm){st.gallery.splice(i,1);save();hall()}else{del.dataset.arm=1;del.textContent='정말 뺄까요?'}};
+  cap.append(t,del);f.append(cv,cap);grid.appendChild(f)});
+ box.appendChild(grid);
+}
+$('#addCodes').onclick=()=>{const lines=$('#paste').value.split(/\s+/).filter(Boolean);let add=0,bad=0;lines.forEach(c=>{const w=decode(c);if(!w){bad++;return}const i=st.gallery.findIndex(g=>g.id===w.id);if(i>=0)st.gallery[i]=w;else st.gallery.push(w);add++});
+ save();$('#paste').value='';$('#hmsg').textContent=lines.length?`${add}점 추가했어요.${bad?` 읽을 수 없는 코드 ${bad}개는 건너뛰었어요.`:''}`:'붙여 넣은 코드가 없어요.';hall()};
+let jspdf=null;
+function loadPdf(){return jspdf||(jspdf=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{jspdf=null;no()};document.head.appendChild(s)}))}
+$('#pdf').onclick=async e=>{const m=$('#hmsg'),btn=e.target;btn.disabled=true;
+ try{m.textContent='PDF 도구를 불러오는 중…';const J=await loadPdf(),doc=new J({unit:'mm',format:'a4'});
+  for(let i=0;i<st.gallery.length;i++){m.textContent=`작품 ${i+1} / ${st.gallery.length} 담는 중…`;if(i)doc.addPage();doc.addImage(poster(document.createElement('canvas'),st.gallery[i],1).toDataURL('image/jpeg',.9),'JPEG',0,0,210,297);await new Promise(r=>setTimeout(r,0))}
+  await saveFile('우리반_별자리_전시.pdf',doc.output('blob'),m)}catch(err){m.textContent='PDF를 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'}
+ btn.disabled=false};
+$('#printAll').onclick=()=>printWorks(st.gallery,$('#hmsg'));
+let si=0,stimer=0;
+function openShow(i){si=i;$('#show').hidden=false;showDraw();clearInterval(stimer);stimer=setInterval(()=>{si=(si+1)%st.gallery.length;showDraw()},9000);$('#sClose').focus()}
+function showDraw(){poster($('#sc'),st.gallery[si],1);$('#sNum').textContent=`${si+1} / ${st.gallery.length}`}
+function closeShow(){$('#show').hidden=true;clearInterval(stimer)}
+$('#slides').onclick=()=>openShow(0);
+$('#sPrev').onclick=()=>{si=(si-1+st.gallery.length)%st.gallery.length;showDraw()};
+$('#sNext').onclick=()=>{si=(si+1)%st.gallery.length;showDraw()};
+$('#sClose').onclick=closeShow;
+document.addEventListener('keydown',e=>{if($('#show').hidden)return;if(e.key==='Escape')closeShow();if(e.key==='ArrowRight')$('#sNext').click();if(e.key==='ArrowLeft')$('#sPrev').click()});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab(b.dataset.tab);window.scrollTo({top:0})}));
+
+/* ---------- start ---------- */
+function start(data){
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ const src=data&&data.work?data:saved&&saved.work?saved:null;
+ st=src||{work:JSON.parse(JSON.stringify(SAMPLE)),gallery:[],tab:'make'};st.gallery=st.gallery||[];
+ window.claude?.hot?.snapshot?.(()=>st);
+ if(/github\.io$/.test(location.hostname))$('#gameLink').href='../space-game/';
+ tools();fillForm();drawSky();tab(st.tab||'make');
+ document.fonts?.ready?.then(()=>{if(st.tab==='poster')posterView();if(st.tab==='hall')hall()});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
